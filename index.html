@@ -3,166 +3,476 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>KopiSNI.AI — Grading Mutu Biji Kopi</title>
+<title>KopiSNI.AI · Grading Mutu Biji Kopi</title>
 <meta name="description" content="Grading mutu biji kopi hijau otomatis berdasarkan nilai cacat SNI 01-2907-2008">
-<meta name="theme-color" content="#24392d">
+<meta name="theme-color" content="#3b2a20">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <style>
   :root {
-    --hijau: #24392d; --hijau-2: #3d5a47; --krem: #f6f1e7; --kartu: #fffdf8;
-    --coklat: #8a5a35; --teks: #22201c; --redup: #6f6a60; --garis: #e4dccd;
-    --merah: #d93025; --ok: #2e9d4f; --radius: 16px;
+    --kopi-tua: #2f2119; --kopi: #5b3f2e; --kopi-muda: #8a6347; --karamel: #c08a4a; --karamel-muda: #f1dfc4;
+    --hijau: #5f7d3c; --hijau-muda: #e6edd8; --krem: #f6efe3; --kartu: #fffcf6; --teks: #2a211b;
+    --redup: #7a6c60; --garis: #eadfcd; --merah: #c2412d; --ungu: #8e4a9e; --abu: #9a948b;
+    --radius: 20px; --bayang: 0 1px 2px rgba(47,33,25,.05), 0 8px 24px -12px rgba(47,33,25,.18);
+    --serif: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
   }
   * { box-sizing: border-box; }
-  body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: var(--krem); color: var(--teks); line-height: 1.5; }
-  header { background: var(--hijau); color: #fff; padding: 28px 20px 56px; }
-  .wrap { max-width: 880px; margin: 0 auto; }
-  .brand { display: flex; align-items: center; gap: 12px; }
-  .brand img { width: 44px; height: 44px; border-radius: 12px; }
-  h1 { font-size: 1.6rem; margin: 0; letter-spacing: -0.01em; }
-  header p { margin: 8px 0 0; opacity: .85; max-width: 560px; }
-  main { margin-top: -36px; padding: 0 16px 48px; }
-  .kartu { background: var(--kartu); border: 1px solid var(--garis); border-radius: var(--radius); padding: 20px; margin-bottom: 16px; box-shadow: 0 1px 2px rgba(0,0,0,.04); }
-  h2 { font-size: 1.05rem; margin: 0 0 12px; }
-  .langkah { display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--hijau); color: #fff; font-size: .8rem; margin-right: 8px; }
-  .status { font-size: .85rem; padding: 6px 12px; border-radius: 999px; display: inline-block; background: #efe8da; color: var(--redup); }
-  .status.ok { background: #e3f2e6; color: #1e6b36; }
-  .status.err { background: #fbe4e2; color: #9b2119; }
-  #zona-foto { border: 2px dashed var(--garis); border-radius: 12px; padding: 18px; text-align: center; transition: .15s; }
-  #zona-foto.drag { border-color: var(--hijau-2); background: #f0ece2; }
-  .tombol-baris { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin-bottom: 8px; }
-  .btn { appearance: none; border: 1px solid var(--hijau); background: #fff; color: var(--hijau); font: inherit; font-weight: 600; padding: 10px 16px; border-radius: 12px; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; }
-  .btn.utama { background: var(--hijau); color: #fff; width: 100%; justify-content: center; padding: 14px; font-size: 1.05rem; }
-  .btn.utama:disabled { background: #b9b3a6; border-color: #b9b3a6; cursor: not-allowed; }
-  .btn.kecil { padding: 4px 10px; font-size: .85rem; border-color: var(--garis); color: var(--redup); }
+  html { scroll-behavior: smooth; }
+  body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: var(--krem); color: var(--teks); line-height: 1.55; -webkit-font-smoothing: antialiased; }
+  .wrap { max-width: 920px; margin: 0 auto; padding: 0 18px; }
+
+  /* ---------- Hero ---------- */
+  header.hero { position: relative; overflow: hidden; color: #fbf3e6; padding: 26px 0 84px;
+    background: radial-gradient(1200px 400px at 85% -10%, rgba(192,138,74,.35), transparent 60%),
+                linear-gradient(160deg, #3b2a20 0%, #2a1d16 70%); }
+  .hero-biji { position: absolute; inset: 0; pointer-events: none; opacity: .13; }
+  .brand { display: flex; align-items: center; gap: 12px; position: relative; }
+  .brand img { width: 46px; height: 46px; border-radius: 14px; box-shadow: 0 4px 14px rgba(0,0,0,.25); }
+  .brand b { font-family: var(--serif); font-size: 1.5rem; letter-spacing: .01em; }
+  .brand small { display: block; font-size: .78rem; opacity: .7; letter-spacing: .08em; text-transform: uppercase; }
+  .hero h1 { font-family: var(--serif); font-weight: 600; font-size: clamp(1.7rem, 4.6vw, 2.5rem); line-height: 1.15; margin: 26px 0 10px; max-width: 640px; position: relative; }
+  .hero h1 em { color: var(--karamel); font-style: normal; }
+  .hero p.lead { margin: 0; max-width: 560px; opacity: .82; position: relative; }
+  .hero-chip { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 18px; position: relative; }
+  .hero-chip span { font-size: .8rem; padding: 5px 12px; border-radius: 99px; background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.14); }
+
+  /* ---------- Navigasi tab ---------- */
+  nav.tab { position: sticky; top: 0; z-index: 20; margin-top: -54px; padding: 10px 0; }
+  .tab-isi { display: flex; gap: 6px; background: rgba(255,252,246,.92); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+    border: 1px solid var(--garis); border-radius: 18px; padding: 6px; box-shadow: var(--bayang); }
+  .tab-isi button { flex: 1; appearance: none; border: 0; background: transparent; font: inherit; font-weight: 600; color: var(--redup);
+    padding: 11px 8px; border-radius: 13px; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 7px; transition: .2s; }
+  .tab-isi button:hover { color: var(--kopi); }
+  .tab-isi button[aria-selected="true"] { background: var(--kopi); color: #fff; box-shadow: 0 4px 12px -4px rgba(59,42,32,.5); }
+  .tab-isi svg { width: 18px; height: 18px; flex: none; }
+  @media (max-width: 480px) { .tab-isi button { font-size: .86rem; flex-direction: column; gap: 3px; padding: 8px 4px; } }
+
+  main { padding-bottom: 40px; }
+  .panel { display: none; animation: muncul .35s ease; }
+  .panel.aktif { display: block; }
+  @keyframes muncul { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+
+  /* ---------- Kartu umum ---------- */
+  .kartu { background: var(--kartu); border: 1px solid var(--garis); border-radius: var(--radius); padding: 22px; margin: 16px 0; box-shadow: var(--bayang); }
+  h2 { font-family: var(--serif); font-size: 1.3rem; margin: 0 0 4px; font-weight: 600; }
+  h3 { font-size: 1rem; margin: 0 0 8px; }
+  .sub { color: var(--redup); font-size: .92rem; margin: 0 0 16px; }
+  .judul-baris { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; }
+  .langkah { display: inline-grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--karamel-muda); color: var(--kopi); font-weight: 700; font-size: .85rem; margin-right: 10px; vertical-align: 2px; }
+  .status { font-size: .82rem; padding: 6px 12px; border-radius: 999px; display: inline-flex; align-items: center; gap: 7px; background: #f0e7d8; color: var(--redup); }
+  .status::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--karamel); animation: denyut 1.2s infinite; }
+  .status.ok { background: var(--hijau-muda); color: #3f5a24; } .status.ok::before { background: var(--hijau); animation: none; }
+  .status.err { background: #f8e1dc; color: #8e2a1c; } .status.err::before { background: var(--merah); animation: none; }
+  @keyframes denyut { 50% { opacity: .3; } }
+
+  /* ---------- Unggah foto ---------- */
+  #zona-foto { border: 2px dashed #dccbb1; border-radius: 16px; padding: 24px 16px; text-align: center; transition: .2s; background: linear-gradient(180deg, #fffaf1, #fbf3e6); }
+  #zona-foto.drag { border-color: var(--karamel); background: #f7ead6; transform: scale(1.01); }
+  .ikon-unggah { width: 54px; height: 54px; margin: 0 auto 10px; display: block; }
+  .tombol-baris { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin: 10px 0 8px; }
+  .btn { appearance: none; border: 1px solid var(--kopi); background: #fff; color: var(--kopi); font: inherit; font-weight: 600; padding: 11px 18px; border-radius: 14px; cursor: pointer;
+    display: inline-flex; align-items: center; gap: 8px; transition: .15s; }
+  .btn:hover { background: #fbf4ea; } .btn:active { transform: scale(.97); }
+  .btn.isi { background: var(--kopi); color: #fff; } .btn.isi:hover { background: var(--kopi-tua); }
+  .btn.kecil { padding: 5px 12px; font-size: .84rem; border-color: var(--garis); color: var(--redup); border-radius: 10px; }
   label.btn input { display: none; }
-  #daftar-foto { list-style: none; padding: 0; margin: 12px 0 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(72px, 1fr)); gap: 8px; }
-  #daftar-foto li { position: relative; aspect-ratio: 1; border-radius: 8px; overflow: hidden; border: 1px solid var(--garis); }
+  .btn-analisis { width: 100%; justify-content: center; padding: 17px; font-size: 1.08rem; border-radius: 18px; border: 0; color: #fff; margin-top: 4px;
+    background: linear-gradient(135deg, var(--kopi) 0%, var(--kopi-tua) 100%); box-shadow: 0 10px 24px -10px rgba(47,33,25,.6); }
+  .btn-analisis:hover { background: linear-gradient(135deg, #6a4a37, #2a1d16); }
+  .btn-analisis:disabled { background: #cdbfae; box-shadow: none; cursor: not-allowed; }
+  #daftar-foto { list-style: none; padding: 0; margin: 14px 0 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(78px, 1fr)); gap: 8px; }
+  #daftar-foto li { position: relative; aspect-ratio: 1; border-radius: 12px; overflow: hidden; border: 1px solid var(--garis); animation: muncul .25s ease; }
   #daftar-foto img { width: 100%; height: 100%; object-fit: cover; }
-  #daftar-foto button { position: absolute; top: 2px; right: 2px; width: 22px; height: 22px; border: 0; border-radius: 50%; background: rgba(0,0,0,.6); color: #fff; cursor: pointer; line-height: 1; }
-  .info-foto { display: flex; justify-content: space-between; align-items: center; margin-top: 10px; font-size: .9rem; color: var(--redup); }
-  .tips { font-size: .88rem; color: var(--redup); margin: 12px 0 0; padding-left: 18px; }
-  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
-  @media (max-width: 560px) { .grid2 { grid-template-columns: 1fr; } }
-  .field label { display: block; font-size: .9rem; font-weight: 600; margin-bottom: 6px; }
-  input[type=number] { width: 100%; font: inherit; padding: 10px 12px; border: 1px solid var(--garis); border-radius: 10px; background: #fff; }
+  #daftar-foto button { position: absolute; top: 4px; right: 4px; width: 24px; height: 24px; border: 0; border-radius: 50%; background: rgba(30,20,14,.7); color: #fff; cursor: pointer; line-height: 1; }
+  .info-foto { display: flex; justify-content: space-between; align-items: center; margin-top: 12px; font-size: .9rem; color: var(--redup); }
+  .tautan { color: var(--kopi); font-weight: 600; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; background: none; border: 0; font: inherit; padding: 0; }
+
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  @media (max-width: 600px) { .grid2 { grid-template-columns: 1fr; } }
+  .field label.judul { display: block; font-size: .9rem; font-weight: 600; margin-bottom: 6px; }
+  input[type=number] { width: 100%; font: inherit; padding: 11px 13px; border: 1px solid var(--garis); border-radius: 12px; background: #fff; }
+  input[type=number]:focus { outline: 2px solid var(--karamel); border-color: transparent; }
+  .chip-berat { display: flex; gap: 6px; margin-top: 8px; }
+  .chip-berat button { flex: 1; font: inherit; font-size: .84rem; padding: 6px; border-radius: 10px; border: 1px solid var(--garis); background: #fff; cursor: pointer; color: var(--redup); }
+  .chip-berat button:hover { border-color: var(--karamel); color: var(--kopi); }
   .pilihan { display: flex; gap: 8px; }
-  .pilihan label { flex: 1; border: 1px solid var(--garis); border-radius: 10px; padding: 10px; text-align: center; cursor: pointer; font-weight: 600; }
+  .pilihan label { flex: 1; border: 1px solid var(--garis); border-radius: 12px; padding: 11px; text-align: center; cursor: pointer; font-weight: 600; transition: .15s; background: #fff; }
   .pilihan input { display: none; }
-  .pilihan label:has(input:checked) { border-color: var(--hijau); background: #e9efe9; color: var(--hijau); }
-  details { margin-top: 14px; border-top: 1px solid var(--garis); padding-top: 12px; }
-  summary { cursor: pointer; font-weight: 600; font-size: .95rem; }
+  .pilihan label:has(input:checked) { border-color: var(--kopi); background: var(--kopi); color: #fff; }
+  details { margin-top: 16px; border-top: 1px solid var(--garis); padding-top: 14px; }
+  summary { cursor: pointer; font-weight: 600; font-size: .95rem; color: var(--kopi); }
+
   table { width: 100%; border-collapse: collapse; font-size: .92rem; }
-  th, td { text-align: left; padding: 8px 6px; border-bottom: 1px solid var(--garis); }
-  th { font-size: .8rem; text-transform: uppercase; letter-spacing: .04em; color: var(--redup); }
-  td:not(:first-child), th:not(:first-child) { text-align: right; }
-  #tabel-harga input { text-align: right; padding: 6px 10px; }
+  th, td { text-align: left; padding: 10px 6px; border-bottom: 1px solid var(--garis); }
+  th { font-size: .74rem; text-transform: uppercase; letter-spacing: .06em; color: var(--redup); font-weight: 600; }
+  td.ang, th.ang { text-align: right; font-variant-numeric: tabular-nums; }
+  #tabel-harga input { text-align: right; padding: 7px 10px; }
   tr.redup td { color: var(--redup); }
-  .titik { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 8px; vertical-align: middle; }
-  #progres { margin-top: 14px; }
-  .bar { height: 8px; background: #ece5d6; border-radius: 99px; overflow: hidden; }
-  #progres-bar { height: 100%; width: 0; background: var(--coklat); transition: width .3s; }
-  #progres-teks { font-size: .88rem; color: var(--redup); margin-top: 6px; }
+  .titik { display: inline-block; width: 11px; height: 11px; border-radius: 4px; margin-right: 9px; vertical-align: -1px; }
+  .minibar { height: 6px; background: #f1e8da; border-radius: 9px; overflow: hidden; margin-top: 5px; max-width: 220px; }
+  .minibar i { display: block; height: 100%; width: 0; border-radius: 9px; transition: width 1s cubic-bezier(.2,.8,.2,1); }
+
+  /* ---------- Progres ---------- */
+  #progres { margin-top: 16px; text-align: center; }
+  .loader-biji { display: flex; justify-content: center; gap: 10px; margin-bottom: 12px; }
+  .loader-biji svg { width: 26px; height: 26px; animation: lompat 1s ease-in-out infinite; }
+  .loader-biji svg:nth-child(2) { animation-delay: .15s; } .loader-biji svg:nth-child(3) { animation-delay: .3s; }
+  @keyframes lompat { 0%, 100% { transform: translateY(0) rotate(-10deg); } 50% { transform: translateY(-10px) rotate(15deg); } }
+  .bar { height: 10px; background: #ece2d2; border-radius: 99px; overflow: hidden; }
+  #progres-bar { height: 100%; width: 0; background: linear-gradient(90deg, var(--karamel), var(--kopi-muda)); transition: width .3s; border-radius: 99px; }
+  #progres-teks { font-size: .88rem; color: var(--redup); margin-top: 8px; }
+  #pesan { background: #f8e1dc; color: #8e2a1c; padding: 12px 16px; border-radius: 14px; margin-top: 12px; }
+
+  /* ---------- Hasil ---------- */
+  .kartu-mutu { position: relative; overflow: hidden; color: #fbf3e6; border: 0;
+    background: radial-gradient(600px 220px at 100% 0%, rgba(192,138,74,.4), transparent 70%), linear-gradient(150deg, #3f2d22, #261a13); }
+  .kartu-mutu .label { font-size: .8rem; letter-spacing: .1em; text-transform: uppercase; opacity: .7; }
   .skor { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
-  #mutu { font-size: 2.6rem; font-weight: 800; line-height: 1; color: var(--hijau); margin: 0; }
+  #mutu { font-family: var(--serif); font-size: clamp(2.6rem, 9vw, 3.6rem); font-weight: 700; line-height: 1; margin: 6px 0 0; }
   .nilai-kotak { text-align: right; }
-  .nilai-kotak span { font-size: .8rem; color: var(--redup); display: block; }
-  #nilai { font-size: 1.8rem; font-weight: 700; }
-  #ringkas { color: var(--redup); font-size: .9rem; margin: 10px 0 0; }
-  #harga { font-weight: 600; color: var(--coklat); margin: 6px 0 0; }
-  #catatan { margin: 12px 0 0; padding-left: 18px; font-size: .9rem; }
-  #catatan:empty { display: none; }
-  #galeri { display: grid; gap: 12px; }
+  #nilai { font-size: clamp(2rem, 7vw, 2.8rem); font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; color: var(--karamel); }
+  #ringkas { opacity: .75; font-size: .9rem; margin: 14px 0 0; }
+  #harga { font-weight: 600; margin: 6px 0 0; color: #f1dfc4; }
+  #jarak-mutu { font-size: .9rem; margin: 4px 0 0; opacity: .9; }
+
+  .meter { margin-top: 22px; }
+  .meter-jalur { position: relative; display: flex; gap: 3px; height: 14px; }
+  .meter-jalur span { flex: 1; border-radius: 4px; opacity: .35; transition: opacity .4s; }
+  .meter-jalur span.kena { opacity: 1; box-shadow: 0 0 0 2px rgba(255,255,255,.85); }
+  .meter-label { display: flex; gap: 3px; margin-top: 7px; }
+  .meter-label div { flex: 1; text-align: center; font-size: .7rem; line-height: 1.25; opacity: .8; }
+  .meter-label b { display: block; font-size: .78rem; opacity: 1; }
+  .meter-penanda { position: absolute; top: -9px; width: 4px; height: 32px; border-radius: 3px; background: #fff; left: 0;
+    box-shadow: 0 0 0 3px rgba(0,0,0,.25); transition: left 1.2s cubic-bezier(.2,.8,.2,1); transform: translateX(-2px); }
+  .meter.terang .meter-label div { color: var(--redup); }
+  .meter.terang .meter-penanda { background: var(--kopi-tua); box-shadow: 0 0 0 3px rgba(255,255,255,.9); }
+  .meter.terang .meter-jalur span.kena { box-shadow: 0 0 0 2px var(--kopi-tua); }
+
+  .catatan { list-style: none; padding: 0; margin: 16px 0 0; display: grid; gap: 8px; }
+  .catatan:empty { display: none; }
+  .catatan li { background: rgba(255,255,255,.09); border: 1px solid rgba(255,255,255,.14); border-radius: 12px; padding: 9px 12px; font-size: .88rem; }
+
+  .stat { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+  .stat div { background: var(--kartu); border: 1px solid var(--garis); border-radius: 16px; padding: 14px; box-shadow: var(--bayang); }
+  .stat b { display: block; font-size: 1.6rem; font-variant-numeric: tabular-nums; line-height: 1.1; color: var(--kopi); }
+  .stat span { font-size: .8rem; color: var(--redup); }
+  @media (max-width: 480px) { .stat b { font-size: 1.3rem; } }
+
+  .komposisi { display: grid; grid-template-columns: 200px 1fr; gap: 22px; align-items: center; }
+  @media (max-width: 600px) { .komposisi { grid-template-columns: 1fr; justify-items: center; } }
+  .donat-wrap { position: relative; width: 190px; height: 190px; }
+  .donat-wrap svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+  .donat-wrap circle { transition: stroke-dasharray 1.1s cubic-bezier(.2,.8,.2,1), stroke-dashoffset 1.1s cubic-bezier(.2,.8,.2,1); }
+  .donat-tengah { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; }
+  .donat-tengah b { font-size: 1.8rem; color: var(--kopi); line-height: 1; font-variant-numeric: tabular-nums; }
+  .donat-tengah span { font-size: .76rem; color: var(--redup); }
+  #legenda-komposisi { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; width: 100%; }
+  #legenda-komposisi li { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: .9rem; }
+  #legenda-komposisi li em { font-style: normal; color: var(--redup); font-variant-numeric: tabular-nums; }
+
+  #galeri { display: grid; gap: 14px; }
   figure { margin: 0; }
-  .gambar-hasil { cursor: zoom-in; width: 100%; height: auto; border-radius: 10px; border: 1px solid var(--garis); display: block; }
-  figcaption { font-size: .82rem; color: var(--redup); margin-top: 4px; }
-  #pesan { background: #fbe4e2; color: #9b2119; padding: 10px 14px; border-radius: 10px; margin-top: 12px; }
-  .legenda { display: flex; gap: 14px; flex-wrap: wrap; font-size: .82rem; color: var(--redup); margin-bottom: 10px; }
-  footer { text-align: center; font-size: .8rem; color: var(--redup); padding: 0 16px 32px; }
+  .gambar-hasil { cursor: zoom-in; width: 100%; height: auto; border-radius: 14px; border: 1px solid var(--garis); display: block; }
+  figcaption { font-size: .82rem; color: var(--redup); margin-top: 6px; }
+  .legenda { display: flex; gap: 14px; flex-wrap: wrap; font-size: .82rem; color: var(--redup); margin-bottom: 12px; }
+
+  /* ---------- Panduan ---------- */
+  .siap { display: flex; align-items: center; gap: 16px; }
+  .cincin { position: relative; width: 74px; height: 74px; flex: none; }
+  .cincin svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+  .cincin circle { transition: stroke-dashoffset .5s ease; }
+  .cincin b { position: absolute; inset: 0; display: grid; place-items: center; font-size: 1rem; color: var(--kopi); }
+  .cek { list-style: none; padding: 0; margin: 16px 0 0; display: grid; gap: 8px; }
+  .cek label { display: flex; gap: 12px; align-items: flex-start; padding: 12px 14px; border: 1px solid var(--garis); border-radius: 14px; cursor: pointer; transition: .15s; background: #fff; }
+  .cek label:hover { border-color: var(--karamel); }
+  .cek input { appearance: none; width: 22px; height: 22px; border-radius: 7px; border: 2px solid #cdbba1; flex: none; margin: 1px 0 0; display: grid; place-items: center; transition: .15s; cursor: pointer; }
+  .cek input:checked { background: var(--hijau); border-color: var(--hijau); }
+  .cek input:checked::after { content: ""; width: 6px; height: 11px; border: solid #fff; border-width: 0 2.5px 2.5px 0; transform: rotate(45deg) translate(-1px, -1px); }
+  .cek label:has(input:checked) { background: #f4f7ec; border-color: #cddbb5; }
+  .cek small { display: block; color: var(--redup); font-size: .84rem; }
+  .bandingkan { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  @media (max-width: 600px) { .bandingkan { grid-template-columns: 1fr; } }
+  .contoh { border-radius: 16px; border: 1px solid var(--garis); overflow: hidden; background: #fff; }
+  .contoh svg { display: block; width: 100%; height: auto; }
+  .contoh p { margin: 0; padding: 10px 14px 12px; font-size: .88rem; }
+  .contoh .tag { display: inline-block; font-size: .72rem; font-weight: 700; letter-spacing: .06em; padding: 2px 8px; border-radius: 6px; margin-right: 6px; }
+  .tag.ya { background: var(--hijau-muda); color: #3f5a24; } .tag.tidak { background: #f8e1dc; color: #8e2a1c; }
+
+  /* ---------- Edukasi ---------- */
+  .alur { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; counter-reset: alur; }
+  @media (max-width: 680px) { .alur { grid-template-columns: 1fr 1fr; } }
+  .alur div { background: #fff; border: 1px solid var(--garis); border-radius: 16px; padding: 14px; position: relative; }
+  .alur div::before { counter-increment: alur; content: counter(alur); position: absolute; top: -10px; left: 12px; width: 24px; height: 24px; border-radius: 50%; background: var(--karamel); color: #fff; font-size: .8rem; font-weight: 700; display: grid; place-items: center; }
+  .alur b { display: block; margin: 6px 0 4px; font-size: .95rem; }
+  .alur span { font-size: .84rem; color: var(--redup); }
+  .filter { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 14px; }
+  .filter button { font: inherit; font-size: .84rem; padding: 6px 13px; border-radius: 99px; border: 1px solid var(--garis); background: #fff; cursor: pointer; color: var(--redup); }
+  .filter button.aktif { background: var(--kopi); color: #fff; border-color: var(--kopi); }
+  #grid-cacat { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 10px; }
+  .k-cacat { background: #fff; border: 1px solid var(--garis); border-radius: 16px; padding: 14px; transition: transform .15s, box-shadow .15s; animation: muncul .3s ease; }
+  .k-cacat:hover { transform: translateY(-2px); box-shadow: var(--bayang); }
+  .k-cacat .atas { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .k-cacat b { font-size: .93rem; line-height: 1.3; }
+  .k-cacat .bobot { font-size: 1.3rem; font-weight: 700; color: var(--kopi); font-variant-numeric: tabular-nums; }
+  .k-cacat .lencana { display: inline-block; margin-top: 8px; font-size: .72rem; font-weight: 600; padding: 2px 8px; border-radius: 6px; }
+  .lencana.ai { background: var(--hijau-muda); color: #3f5a24; } .lencana.manual { background: #f1e8da; color: var(--redup); }
+  .sim-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 22px; }
+  @media (max-width: 600px) { .sim-grid { grid-template-columns: 1fr; } }
+  .sim-item label { display: flex; justify-content: space-between; font-size: .88rem; font-weight: 600; }
+  .sim-item label em { font-style: normal; color: var(--redup); font-weight: 400; }
+  input[type=range] { width: 100%; accent-color: var(--kopi); }
+  .sim-hasil { display: flex; justify-content: space-between; align-items: center; gap: 12px; background: #fbf4ea; border-radius: 16px; padding: 14px 16px; margin-top: 16px; }
+  .sim-hasil b { font-family: var(--serif); font-size: 1.7rem; color: var(--kopi); }
+  .sim-hasil span { font-size: .84rem; color: var(--redup); }
+  .sim-hasil .ang { font-size: 1.5rem; font-weight: 700; color: var(--karamel); text-align: right; font-variant-numeric: tabular-nums; }
+  .syarat { display: grid; gap: 8px; }
+  .syarat div { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 11px 14px; border: 1px solid var(--garis); border-radius: 14px; background: #fff; font-size: .92rem; }
+
+  footer { text-align: center; font-size: .8rem; color: var(--redup); padding: 0 18px 34px; }
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
 </style>
 </head>
 <body>
-<header>
+<header class="hero">
+  <svg class="hero-biji" viewBox="0 0 400 200" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+    <g fill="#f1dfc4">
+      <ellipse cx="330" cy="40" rx="22" ry="15" transform="rotate(-25 330 40)"/><ellipse cx="370" cy="110" rx="16" ry="11" transform="rotate(30 370 110)"/>
+      <ellipse cx="290" cy="150" rx="19" ry="13" transform="rotate(10 290 150)"/><ellipse cx="240" cy="70" rx="12" ry="8" transform="rotate(-40 240 70)"/>
+      <ellipse cx="60" cy="170" rx="14" ry="10" transform="rotate(20 60 170)"/>
+    </g>
+    <g stroke="#2a1d16" stroke-width="3" fill="none" stroke-linecap="round">
+      <path d="M314 46 q16 -4 32 -12"/><path d="M360 104 q10 4 20 12"/><path d="M276 150 q14 0 28 2"/>
+    </g>
+  </svg>
   <div class="wrap">
-    <div class="brand"><img src="icons/icon-192.png" alt=""><h1>KopiSNI.AI</h1></div>
-    <p>Grading mutu biji kopi hijau otomatis dari foto, berdasarkan sistem nilai cacat SNI 01-2907-2008.</p>
+    <div class="brand"><img src="icons/icon-192.png" alt=""><div><b>KopiSNI.AI</b><small>Grading biji kopi hijau</small></div></div>
+    <h1>Kenali <em>mutu kopi</em> Anda cukup dari foto HP.</h1>
+    <p class="lead">Kecerdasan buatan memeriksa setiap biji, lalu menghitung nilai cacat sesuai SNI 01-2907-2008 untuk menentukan Mutu 1–6.</p>
+    <div class="hero-chip"><span>🫘 12 jenis biji dikenali</span><span>📶 Jalan tanpa server</span><span>📐 Acuan SNI 01-2907-2008</span></div>
   </div>
 </header>
 
+<nav class="tab">
+  <div class="wrap">
+    <div class="tab-isi" role="tablist">
+      <button role="tab" data-tab="analisis" aria-selected="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h3l2-3h8l2 3h3v13H3z"/><circle cx="12" cy="13" r="4"/></svg>Analisis</button>
+      <button role="tab" data-tab="panduan" aria-selected="false">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9"/></svg>Panduan foto</button>
+      <button role="tab" data-tab="edukasi" aria-selected="false">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5z"/><path d="M8 7h8M8 11h6"/></svg>Edukasi SNI</button>
+    </div>
+  </div>
+</nav>
+
 <main class="wrap">
-  <section class="kartu">
-    <div class="info-foto" style="margin:0 0 12px">
-      <h2 style="margin:0"><span class="langkah">1</span>Foto sampel</h2>
-      <span id="status-model" class="status">Memuat model…</span>
-    </div>
-    <div id="zona-foto">
-      <div class="tombol-baris">
-        <label class="btn">📷 Ambil foto<input id="input-kamera" type="file" accept="image/*" capture="environment"></label>
-        <label class="btn">🖼️ Pilih dari galeri<input id="input-galeri" type="file" accept="image/*" multiple></label>
+  <!-- ================= ANALISIS ================= -->
+  <section id="tab-analisis" class="panel aktif" role="tabpanel">
+    <div class="kartu">
+      <div class="judul-baris">
+        <h2><span class="langkah">1</span>Foto sampel</h2>
+        <span id="status-model" class="status">Memuat model AI…</span>
       </div>
-      <small style="color:var(--redup)">atau seret foto ke sini · boleh banyak foto untuk satu sampel</small>
+      <p class="sub">Belum pernah memotret sampel? <button class="tautan" data-ke="panduan">Lihat panduan foto</button> dulu, cuma 1 menit.</p>
+      <div id="zona-foto">
+        <svg class="ikon-unggah" viewBox="0 0 64 64" aria-hidden="true">
+          <rect x="6" y="14" width="52" height="40" rx="10" fill="#f1dfc4"/>
+          <ellipse cx="25" cy="34" rx="8" ry="5.5" fill="#8a6347" transform="rotate(-20 25 34)"/><path d="M19 36 q6 -1 12 -4" stroke="#3b2a20" stroke-width="1.6" fill="none"/>
+          <ellipse cx="40" cy="38" rx="7" ry="5" fill="#a87c58" transform="rotate(25 40 38)"/><path d="M35 36 q5 2 10 5" stroke="#3b2a20" stroke-width="1.6" fill="none"/>
+          <circle cx="48" cy="14" r="10" fill="#5b3f2e"/><path d="M48 9v10M43 14h10" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/>
+        </svg>
+        <div class="tombol-baris">
+          <label class="btn isi">📷 Ambil foto<input id="input-kamera" type="file" accept="image/*" capture="environment"></label>
+          <label class="btn">🖼️ Pilih dari galeri<input id="input-galeri" type="file" accept="image/*" multiple></label>
+        </div>
+        <small style="color:var(--redup)">atau seret foto ke sini · satu sampel boleh terdiri dari banyak foto</small>
+      </div>
+      <ul id="daftar-foto"></ul>
+      <div class="info-foto"><span id="jumlah-foto">Belum ada foto</span><button id="hapus-semua" class="btn kecil" type="button">Hapus semua</button></div>
     </div>
-    <ul id="daftar-foto"></ul>
-    <div class="info-foto"><span id="jumlah-foto">Belum ada foto</span><button id="hapus-semua" class="btn kecil" type="button">Hapus semua</button></div>
-    <ul class="tips">
-      <li>Sebar 50–100 biji di atas kertas putih polos, jangan menempel.</li>
-      <li>Foto tegak lurus dari atas, cahaya terang merata, tanpa flash.</li>
-      <li>Jangan kirim foto lewat WhatsApp (kualitas turun); pakai file asli.</li>
-    </ul>
+
+    <div class="kartu">
+      <h2><span class="langkah">2</span>Data sampel</h2>
+      <p class="sub">Nilai cacat selalu dikonversi ke basis 300 g sesuai SNI.</p>
+      <div class="grid2">
+        <div class="field">
+          <label class="judul" for="berat">Berat sampel yang difoto (gram)</label>
+          <input id="berat" type="number" min="1" value="300" inputmode="decimal">
+          <div class="chip-berat"><button type="button" data-berat="100">100 g</button><button type="button" data-berat="200">200 g</button><button type="button" data-berat="300">300 g</button></div>
+        </div>
+        <div class="field">
+          <label class="judul">Jenis kopi</label>
+          <div class="pilihan">
+            <label><input type="radio" name="jenis" value="Robusta" checked>Robusta</label>
+            <label><input type="radio" name="jenis" value="Arabika">Arabika</label>
+          </div>
+        </div>
+      </div>
+      <details>
+        <summary>Harga referensi per mutu (opsional)</summary>
+        <table style="margin-top:8px"><thead><tr><th>Mutu</th><th class="ang">Harga per kg (Rp)</th></tr></thead><tbody id="tabel-harga"></tbody></table>
+      </details>
+    </div>
+
+    <button id="tombol-analisis" class="btn btn-analisis" type="button" disabled>✨ Analisis mutu sekarang</button>
+    <div id="progres" hidden>
+      <div class="loader-biji" aria-hidden="true">
+        <svg viewBox="0 0 26 26"><ellipse cx="13" cy="13" rx="10" ry="7" fill="#8a6347"/><path d="M5 14 q8 -2 16 -3" stroke="#2f2119" stroke-width="1.8" fill="none"/></svg>
+        <svg viewBox="0 0 26 26"><ellipse cx="13" cy="13" rx="10" ry="7" fill="#a87c58"/><path d="M5 14 q8 -2 16 -3" stroke="#2f2119" stroke-width="1.8" fill="none"/></svg>
+        <svg viewBox="0 0 26 26"><ellipse cx="13" cy="13" rx="10" ry="7" fill="#6f4e37"/><path d="M5 14 q8 -2 16 -3" stroke="#2f2119" stroke-width="1.8" fill="none"/></svg>
+      </div>
+      <div class="bar"><div id="progres-bar"></div></div><div id="progres-teks"></div>
+    </div>
+    <div id="pesan" hidden></div>
+
+    <div id="hasil" hidden style="margin-top:22px">
+      <section class="kartu kartu-mutu">
+        <div class="skor">
+          <div><span class="label">Hasil grading</span><p id="mutu">–</p></div>
+          <div class="nilai-kotak"><span class="label">Nilai cacat / 300 g</span><div id="nilai">–</div></div>
+        </div>
+        <p id="jarak-mutu"></p>
+        <div class="meter" id="meter-hasil"></div>
+        <p id="ringkas"></p>
+        <p id="harga"></p>
+        <ul id="catatan" class="catatan"></ul>
+      </section>
+
+      <div class="stat">
+        <div><b id="stat-biji">0</b><span>biji diperiksa</span></div>
+        <div><b id="stat-cacat">0</b><span>biji cacat</span></div>
+        <div><b id="stat-persen">0%</b><span>biji normal</span></div>
+      </div>
+
+      <section class="kartu">
+        <h2>Komposisi cacat</h2>
+        <p class="sub">Jenis cacat mana yang paling menurunkan mutu sampel ini.</p>
+        <div class="komposisi">
+          <div class="donat-wrap">
+            <svg viewBox="0 0 42 42" id="donat"><circle cx="21" cy="21" r="15.9" fill="none" stroke="#f1e8da" stroke-width="5"/></svg>
+            <div class="donat-tengah"><b id="donat-angka">0</b><span>nilai cacat</span></div>
+          </div>
+          <ul id="legenda-komposisi"></ul>
+        </div>
+      </section>
+
+      <section class="kartu">
+        <h2>Rincian nilai cacat</h2>
+        <p class="sub">Jumlah biji × bobot SNI (Tabel 7) = nilai cacat.</p>
+        <table><thead><tr><th>Jenis</th><th class="ang">Biji</th><th class="ang">Bobot</th><th class="ang">Nilai</th></tr></thead><tbody id="tabel-rincian"></tbody></table>
+      </section>
+
+      <section class="kartu">
+        <h2>Hasil deteksi per biji</h2>
+        <p class="sub">Ketuk gambar untuk memperbesar.</p>
+        <div class="legenda">
+          <span><span class="titik" style="background:#2e9d4f"></span>Normal</span>
+          <span><span class="titik" style="background:#d93025"></span>Cacat (dihitung)</span>
+          <span><span class="titik" style="background:#b03ab0"></span>Berjamur</span>
+          <span><span class="titik" style="background:#8a8a8a"></span>Lainnya</span>
+        </div>
+        <div id="galeri"></div>
+      </section>
+      <button class="btn" type="button" id="analisis-lagi" style="width:100%;justify-content:center">↺ Analisis sampel lain</button>
+    </div>
   </section>
 
-  <section class="kartu">
-    <h2><span class="langkah">2</span>Data sampel</h2>
-    <div class="grid2">
-      <div class="field">
-        <label for="berat">Berat sampel yang difoto (gram)</label>
-        <input id="berat" type="number" min="1" value="300" inputmode="decimal">
+  <!-- ================= PANDUAN ================= -->
+  <section id="tab-panduan" class="panel" role="tabpanel">
+    <div class="kartu">
+      <div class="siap">
+        <div class="cincin">
+          <svg viewBox="0 0 42 42"><circle cx="21" cy="21" r="17" fill="none" stroke="#f1e8da" stroke-width="5"/>
+            <circle id="cincin-isi" cx="21" cy="21" r="17" fill="none" stroke="#5f7d3c" stroke-width="5" stroke-linecap="round" stroke-dasharray="106.8" stroke-dashoffset="106.8"/></svg>
+          <b id="cincin-teks">0/6</b>
+        </div>
+        <div><h2>Siap memotret?</h2><p class="sub" style="margin:0" id="siap-teks">Centang tiap langkah saat sudah disiapkan.</p></div>
       </div>
-      <div class="field">
-        <label>Jenis kopi</label>
-        <div class="pilihan">
-          <label><input type="radio" name="jenis" value="Robusta" checked>Robusta</label>
-          <label><input type="radio" name="jenis" value="Arabika">Arabika</label>
+      <ul class="cek" id="daftar-cek">
+        <li><label><input type="checkbox"><div><b>Kertas HVS putih polos</b><small>Ukuran A4 atau lebih besar, tidak bergaris, tidak kusut.</small></div></label></li>
+        <li><label><input type="checkbox"><div><b>Sebar 50–80 biji, tidak saling menempel</b><small>Beri jarak kira-kira setengah lebar biji. 100 g Robusta ≈ 500–600 biji, jadi bagi ke beberapa foto.</small></div></label></li>
+        <li><label><input type="checkbox"><div><b>Kertas memenuhi layar kamera</b><small>Jangan sampai meja atau latar di luar kertas ikut terfoto.</small></div></label></li>
+        <li><label><input type="checkbox"><div><b>Cahaya terang dan merata, tanpa flash</b><small>Dekat jendela atau di bawah lampu putih. Hindari bayangan tangan atau HP.</small></div></label></li>
+        <li><label><input type="checkbox"><div><b>Foto tegak lurus dari atas</b><small>Jarak sekitar 30–40 cm, pastikan foto fokus dan tidak buram.</small></div></label></li>
+        <li><label><input type="checkbox"><div><b>Pakai file asli, bukan kiriman WhatsApp</b><small>WhatsApp mengecilkan foto sehingga detail cacat hilang.</small></div></label></li>
+      </ul>
+      <button class="btn isi" type="button" data-ke="analisis" style="margin-top:16px;width:100%;justify-content:center">Lanjut ke analisis →</button>
+    </div>
+
+    <div class="kartu">
+      <h2>Contoh foto yang baik dan buruk</h2>
+      <p class="sub">Kesalahan paling sering: biji menempel dan latar ikut terfoto.</p>
+      <div class="bandingkan">
+        <div class="contoh">
+          <svg viewBox="0 0 200 130" id="ilus-baik"></svg>
+          <p><span class="tag ya">BENAR</span>Biji renggang, kertas penuh layar, cahaya merata.</p>
+        </div>
+        <div class="contoh">
+          <svg viewBox="0 0 200 130" id="ilus-buruk"></svg>
+          <p><span class="tag tidak">SALAH</span>Biji bertumpuk dan latar meja ikut terfoto. AI akan salah menghitung.</p>
         </div>
       </div>
     </div>
-    <details>
-      <summary>Harga referensi per mutu (opsional)</summary>
-      <table style="margin-top:8px"><thead><tr><th>Mutu</th><th>Harga per kg (Rp)</th></tr></thead><tbody id="tabel-harga"></tbody></table>
-    </details>
   </section>
 
-  <button id="tombol-analisis" class="btn utama" type="button" disabled>Analisis mutu</button>
-  <div id="progres" hidden><div class="bar"><div id="progres-bar"></div></div><div id="progres-teks"></div></div>
-  <div id="pesan" hidden></div>
+  <!-- ================= EDUKASI ================= -->
+  <section id="tab-edukasi" class="panel" role="tabpanel">
+    <div class="kartu">
+      <h2>Bagaimana SNI menentukan mutu?</h2>
+      <p class="sub">SNI 01-2907-2008 menilai mutu biji kopi dari jumlah dan beratnya cacat, bukan sekadar bagus atau jelek.</p>
+      <div class="alur">
+        <div><b>Ambil 300 g</b><span>Sampel biji disebar di atas kertas putih.</span></div>
+        <div><b>Pilah cacat</b><span>Setiap biji cacat dikelompokkan menurut jenisnya.</span></div>
+        <div><b>Kalikan bobot</b><span>Jumlah biji × bobot cacat (Tabel 7).</span></div>
+        <div><b>Tentukan mutu</b><span>Total nilai cacat dicocokkan ke Tabel 6.</span></div>
+      </div>
+    </div>
 
-  <div id="hasil" hidden style="margin-top:16px">
-    <section class="kartu">
-      <div class="skor">
-        <div><span style="font-size:.85rem;color:var(--redup)">Hasil grading</span><p id="mutu">–</p></div>
-        <div class="nilai-kotak"><span>Total nilai cacat (per 300 g)</span><div id="nilai">–</div></div>
+    <div class="kartu">
+      <div class="judul-baris">
+        <div><h2>Batas nilai cacat per mutu</h2><p class="sub">Makin kecil nilai cacat, makin tinggi mutunya.</p></div>
+        <div class="pilihan" style="min-width:220px">
+          <label><input type="radio" name="jenis-edu" value="Robusta" checked>Robusta</label>
+          <label><input type="radio" name="jenis-edu" value="Arabika">Arabika</label>
+        </div>
       </div>
-      <p id="ringkas"></p>
-      <p id="harga"></p>
-      <ul id="catatan"></ul>
-    </section>
-    <section class="kartu">
-      <h2>Rincian nilai cacat</h2>
-      <table><thead><tr><th>Jenis</th><th>Biji</th><th>Bobot</th><th>Nilai</th></tr></thead><tbody id="tabel-rincian"></tbody></table>
-    </section>
-    <section class="kartu">
-      <h2>Hasil deteksi per biji</h2>
-      <div class="legenda">
-        <span><span class="titik" style="background:#2e9d4f"></span>Normal</span>
-        <span><span class="titik" style="background:#d93025"></span>Cacat (dihitung)</span>
-        <span><span class="titik" style="background:#b03ab0"></span>Berjamur</span>
-        <span><span class="titik" style="background:#8a8a8a"></span>Lainnya</span>
+      <div class="meter terang" id="meter-edu"></div>
+      <table style="margin-top:18px"><thead><tr><th>Mutu</th><th class="ang">Jumlah nilai cacat</th></tr></thead><tbody id="tabel-mutu"></tbody></table>
+    </div>
+
+    <div class="kartu">
+      <h2>Jenis cacat dan bobotnya</h2>
+      <p class="sub">Bobot besar = cacat berat. Satu biji hitam (1) setara dengan sepuluh biji berlubang satu (0,1).</p>
+      <div class="filter" id="filter-cacat">
+        <button class="aktif" data-f="semua">Semua</button><button data-f="ai">Dikenali AI</button><button data-f="manual">Dicek manual</button>
       </div>
-      <div id="galeri"></div>
-    </section>
-  </div>
+      <div id="grid-cacat"></div>
+    </div>
+
+    <div class="kartu">
+      <h2>Coba hitung sendiri</h2>
+      <p class="sub">Geser jumlah biji cacat dalam 300 g sampel, lalu lihat mutunya berubah.</p>
+      <div class="sim-grid" id="sim-grid"></div>
+      <div class="sim-hasil">
+        <div><span>Mutu</span><br><b id="sim-mutu">Mutu 1</b></div>
+        <div><span>Nilai cacat</span><div class="ang" id="sim-nilai">0</div></div>
+      </div>
+      <div class="meter terang" id="meter-sim"></div>
+    </div>
+
+    <div class="kartu">
+      <h2>Syarat mutu umum</h2>
+      <p class="sub">Harus dipenuhi semua sampel. Sebagian tidak bisa dinilai dari foto, jadi tetap diuji secara konvensional.</p>
+      <div class="syarat">
+        <div><span>Serangga hidup: <b>tidak ada</b></span><span class="lencana manual">Cek visual</span></div>
+        <div><span>Biji berbau busuk atau kapang: <b>tidak ada</b></span><span class="lencana manual">Uji bau</span></div>
+        <div><span>Kadar air: <b>maks. 12,5%</b></span><span class="lencana manual">Moisture meter</span></div>
+        <div><span>Kadar kotoran: <b>maks. 0,5%</b></span><span class="lencana manual">Timbang</span></div>
+        <div><span>Nilai cacat → <b>Mutu 1–6</b></span><span class="lencana ai">KopiSNI.AI</span></div>
+      </div>
+    </div>
+  </section>
 </main>
 
 <footer>KopiSNI.AI · Alat bantu pra-pemeriksaan mutu, bukan pengganti uji resmi · Bobot cacat: SNI 01-2907-2008 Tabel 7</footer>
