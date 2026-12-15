@@ -1,0 +1,1 @@
+Taruh model.onnx dan labels.json hasil ekspor Colab di folder ini.
