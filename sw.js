@@ -1,5 +1,5 @@
 // Service worker: aplikasi bisa dibuka tanpa internet setelah dibuka sekali.
-const CACHE = 'kopisni-v1';
+const CACHE = 'kopisni-v3';
 const INTI = ['./', 'index.html', 'app.js', 'seg.js', 'manifest.webmanifest',
               'icons/icon-192.png', 'icons/icon-512.png', 'model/labels.json'];
 
@@ -29,7 +29,7 @@ self.addEventListener('fetch', (e) => {
     }));
   } else if (url.origin === self.location.origin) {
     // halaman & kode: coba internet dulu supaya dapat versi terbaru
-    e.respondWith(fetch(req).then((res) => {
+    e.respondWith(fetch(req, { cache: 'no-cache' }).then((res) => {
       if (res.ok) { const salinan = res.clone(); caches.open(CACHE).then((c) => c.put(req, salinan)); }
       return res;
     }).catch(() => caches.match(req)));

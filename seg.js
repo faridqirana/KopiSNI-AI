@@ -411,7 +411,8 @@
     return { baris, nilai300, mutu: tentukanMutu(nilai300, jenis), jumlahBiji };
   }
 
-  const api = { INFO_KELAS, BATAS_MUTU, tentukanMutu, otsu, cariBiji, putihkanLatar, rekap };
+  const VERSI = 'seg v3';
+  const api = { VERSI, INFO_KELAS, BATAS_MUTU, tentukanMutu, otsu, cariBiji, putihkanLatar, rekap };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.KopiSeg = api;
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -52,7 +52,7 @@
       } catch (e) {
         session = await ort.InferenceSession.create('model/model.onnx', { executionProviders: ['wasm'] });
       }
-      status.textContent = `Model siap · ${labels.length} kelas`;
+      status.textContent = `Model siap · ${labels.length} kelas · ${S.VERSI || 'seg v1'}`;
       status.className = 'status ok';
       perbaruiTombol();
     } catch (e) {
