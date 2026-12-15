@@ -151,24 +151,39 @@
   // ---------- 1) Cari area kertas putih (supaya latar di luar kertas diabaikan) ----------
   function areaKertas(blur, sat, w, h) {
     const n = w * h, t = otsu(blur);
-    const terang = new Uint8Array(n);
+    let terang = new Uint8Array(n);
     for (let i = 0; i < n; i++) terang[i] = (blur[i] > t && sat[i] < 70) ? 1 : 0;
+    // open kuat: putuskan pantulan cahaya di latar yang menyambung ke kertas
+    for (let k = 0; k < 3; k++) terang = morph(terang, w, h, false);
+    for (let k = 0; k < 3; k++) terang = morph(terang, w, h, true);
     const { label, komp } = komponen(terang, w, h);
     if (!komp.length) return null;
     const besar = komp.reduce((a, b) => (b.area > a.area ? b : a));
-    // isi lubang (biji di atas kertas): banjiri dari tepi gambar lewat piksel bukan-kertas
-    const luar = new Uint8Array(n), stack = new Int32Array(n);
-    let top = 0;
-    const dorong = (q) => { if (!luar[q] && label[q] !== besar.id) { luar[q] = 1; stack[top++] = q; } };
-    for (let x = 0; x < w; x++) { dorong(x); dorong((h - 1) * w + x); }
-    for (let y = 0; y < h; y++) { dorong(y * w); dorong(y * w + w - 1); }
-    while (top) {
-      const p = stack[--top], px = p % w, py = (p - px) / w;
-      if (px > 0) dorong(p - 1); if (px < w - 1) dorong(p + 1);
-      if (py > 0) dorong(p - w); if (py < h - 1) dorong(p + w);
+    // area kertas = cembung (convex hull) komponen terang terbesar: biji di tepi kertas ikut masuk,
+    // latar di luar kertas tidak
+    const titik = [];
+    for (let y = besar.y0; y < besar.y1; y++) {
+      let kiri = -1, kanan = -1;
+      for (let x = besar.x0; x < besar.x1; x++) if (label[y * w + x] === besar.id) { if (kiri < 0) kiri = x; kanan = x; }
+      if (kiri >= 0) { titik.push([kiri, y]); if (kanan !== kiri) titik.push([kanan, y]); }
     }
+    titik.sort((p, q) => p[0] - q[0] || p[1] - q[1]);
+    const silang = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
+    const bawah = [], atas = [];
+    for (const p of titik) { while (bawah.length >= 2 && silang(bawah[bawah.length - 2], bawah[bawah.length - 1], p) <= 0) bawah.pop(); bawah.push(p); }
+    for (let i = titik.length - 1; i >= 0; i--) { const p = titik[i]; while (atas.length >= 2 && silang(atas[atas.length - 2], atas[atas.length - 1], p) <= 0) atas.pop(); atas.push(p); }
+    const hull = bawah.slice(0, -1).concat(atas.slice(0, -1));
     let region = new Uint8Array(n), luas = 0;
-    for (let i = 0; i < n; i++) if (!luar[i]) { region[i] = 1; luas++; }
+    for (let y = 0; y < h; y++) {
+      const xs = [];
+      for (let i = 0; i < hull.length; i++) {
+        const [x1, y1] = hull[i], [x2, y2] = hull[(i + 1) % hull.length];
+        if ((y1 <= y && y2 > y) || (y2 <= y && y1 > y)) xs.push(x1 + (y - y1) * (x2 - x1) / (y2 - y1));
+      }
+      if (xs.length < 2) continue;
+      const lo = Math.max(0, Math.ceil(Math.min(...xs))), hi = Math.min(w - 1, Math.floor(Math.max(...xs)));
+      for (let x = lo; x <= hi; x++) { region[y * w + x] = 1; luas++; }
+    }
     if (luas < 0.2 * n) return null;
     // kikis sedikit dari tepi kertas (bayangan & tepi kertas)
     const kikis = Math.max(1, Math.round(0.004 * Math.max(w, h)));
@@ -293,11 +308,26 @@
       c.x0 > 0 && c.y0 > 0 && c.x1 < w && c.y1 < h);
     if (!kandidat.length) return [];
     const medianLuas = median(kandidat.map(c => c.area));
+    // objek asli di atas kertas: sekelilingnya sebagian besar kertas putih
+    const cincinPutih = (b) => {
+      const mx = Math.max(3, Math.round(0.25 * (b.x1 - b.x0))), my = Math.max(3, Math.round(0.25 * (b.y1 - b.y0)));
+      const X0 = Math.max(0, b.x0 - mx), Y0 = Math.max(0, b.y0 - my), X1 = Math.min(w, b.x1 + mx), Y1 = Math.min(h, b.y1 + my);
+      let tot = 0, putih = 0;
+      for (let y = Y0; y < Y1; y++) for (let x = X0; x < X1; x++) {
+        if (x >= b.x0 && x < b.x1 && y >= b.y0 && y < b.y1) continue;
+        const i = y * w + x;
+        if (!region[i]) continue;          // di luar kertas tidak dihitung (biji di tepi kertas tetap aman)
+        tot++;
+        if (blur[i] > t && sat[i] < 70) putih++;
+      }
+      return tot ? putih / tot : 0;
+    };
 
     // 3) pecah gumpalan yang jauh lebih besar dari biji biasa
     const hasil = [];
     for (const c of kandidat) {
       if (c.area < minRel * medianLuas) continue;
+      if (cincinPutih(c) < 0.3) continue;
       if (c.area > 1.5 * medianLuas && kandidat.length > 3) {
         const bagian = pecahGumpalan(c, label, w, medianLuas);
         if (bagian) {
