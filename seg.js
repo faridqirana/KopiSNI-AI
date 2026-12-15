@@ -110,7 +110,150 @@
     return out;
   }
 
-  // ---------- Pemotong biji: sama logikanya dengan potong_biji() di notebook ----------
+  // ---------- Komponen terhubung (8 arah) ----------
+  function komponen(mask, w, h) {
+    const n = w * h, label = new Int32Array(n), stack = new Int32Array(n), komp = [];
+    let id = 0;
+    for (let s = 0; s < n; s++) {
+      if (!mask[s] || label[s]) continue;
+      id++;
+      let top = 0, area = 0, x0 = w, y0 = h, x1 = 0, y1 = 0;
+      stack[top++] = s; label[s] = id;
+      while (top) {
+        const p = stack[--top], px = p % w, py = (p - px) / w;
+        area++;
+        if (px < x0) x0 = px; if (px > x1) x1 = px;
+        if (py < y0) y0 = py; if (py > y1) y1 = py;
+        for (let dy = -1; dy <= 1; dy++) {
+          const yy = py + dy; if (yy < 0 || yy >= h) continue;
+          for (let dx = -1; dx <= 1; dx++) {
+            const xx = px + dx; if (xx < 0 || xx >= w) continue;
+            const q = yy * w + xx;
+            if (mask[q] && !label[q]) { label[q] = id; stack[top++] = q; }
+          }
+        }
+      }
+      komp.push({ id, area, x0, y0, x1: x1 + 1, y1: y1 + 1 });
+    }
+    return { label, komp };
+  }
+
+  function erode3(m, w, h) {
+    const out = new Uint8Array(w * h);
+    for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) {
+      const i = y * w + x;
+      if (m[i] && m[i - 1] && m[i + 1] && m[i - w] && m[i + w] &&
+          m[i - w - 1] && m[i - w + 1] && m[i + w - 1] && m[i + w + 1]) out[i] = 1;
+    }
+    return out;
+  }
+
+  // ---------- 1) Cari area kertas putih (supaya latar di luar kertas diabaikan) ----------
+  function areaKertas(blur, sat, w, h) {
+    const n = w * h, t = otsu(blur);
+    const terang = new Uint8Array(n);
+    for (let i = 0; i < n; i++) terang[i] = (blur[i] > t && sat[i] < 70) ? 1 : 0;
+    const { label, komp } = komponen(terang, w, h);
+    if (!komp.length) return null;
+    const besar = komp.reduce((a, b) => (b.area > a.area ? b : a));
+    // isi lubang (biji di atas kertas): banjiri dari tepi gambar lewat piksel bukan-kertas
+    const luar = new Uint8Array(n), stack = new Int32Array(n);
+    let top = 0;
+    const dorong = (q) => { if (!luar[q] && label[q] !== besar.id) { luar[q] = 1; stack[top++] = q; } };
+    for (let x = 0; x < w; x++) { dorong(x); dorong((h - 1) * w + x); }
+    for (let y = 0; y < h; y++) { dorong(y * w); dorong(y * w + w - 1); }
+    while (top) {
+      const p = stack[--top], px = p % w, py = (p - px) / w;
+      if (px > 0) dorong(p - 1); if (px < w - 1) dorong(p + 1);
+      if (py > 0) dorong(p - w); if (py < h - 1) dorong(p + w);
+    }
+    let region = new Uint8Array(n), luas = 0;
+    for (let i = 0; i < n; i++) if (!luar[i]) { region[i] = 1; luas++; }
+    if (luas < 0.2 * n) return null;
+    // kikis sedikit dari tepi kertas (bayangan & tepi kertas)
+    const kikis = Math.max(1, Math.round(0.004 * Math.max(w, h)));
+    for (let k = 0; k < kikis; k++) region = morph(region, w, h, false);
+    return region;
+  }
+
+  // ---------- 2) Pecah gumpalan berisi beberapa biji yang menempel ----------
+  // Kikis gumpalan sampai terpisah jadi beberapa "inti", lalu tumbuhkan lagi tiap inti.
+  function pecahGumpalan(c, label, w, medianLuas) {
+    const bw = c.x1 - c.x0, bh = c.y1 - c.y0;
+    const asli = new Uint8Array(bw * bh);
+    for (let y = 0; y < bh; y++) for (let x = 0; x < bw; x++)
+      if (label[(y + c.y0) * w + x + c.x0] === c.id) asli[y * bw + x] = 1;
+    // peta jarak (chamfer 3-4): tiap piksel = jarak ke tepi gumpalan
+    const N = bw * bh, d = new Int32Array(N), BIG = 1 << 28;
+    for (let i = 0; i < N; i++) d[i] = asli[i] ? BIG : 0;
+    for (let y = 0; y < bh; y++) for (let x = 0; x < bw; x++) {
+      const i = y * bw + x; if (!d[i]) continue;
+      let v = d[i];
+      v = Math.min(v, x > 0 ? d[i - 1] + 3 : 3, y > 0 ? d[i - bw] + 3 : 3,
+        (x > 0 && y > 0) ? d[i - bw - 1] + 4 : 4, (x < bw - 1 && y > 0) ? d[i - bw + 1] + 4 : 4);
+      d[i] = v;
+    }
+    for (let y = bh - 1; y >= 0; y--) for (let x = bw - 1; x >= 0; x--) {
+      const i = y * bw + x; if (!d[i]) continue;
+      let v = d[i];
+      v = Math.min(v, x < bw - 1 ? d[i + 1] + 3 : 3, y < bh - 1 ? d[i + bw] + 3 : 3,
+        (x < bw - 1 && y < bh - 1) ? d[i + bw + 1] + 4 : 4, (x > 0 && y < bh - 1) ? d[i + bw - 1] + 4 : 4);
+      d[i] = v;
+    }
+    // inti = puncak lokal peta jarak (pusat tiap biji)
+    const R = Math.sqrt(medianLuas / Math.PI) * 3;      // jari-jari biji (satuan chamfer)
+    const rr = Math.max(2, Math.round(Math.sqrt(medianLuas / Math.PI) * 0.7));
+    const puncak = new Uint8Array(N);
+    for (let y = 0; y < bh; y++) for (let x = 0; x < bw; x++) {
+      const i = y * bw + x, v = d[i];
+      if (v < 0.45 * R) continue;
+      let maks = true;
+      for (let yy = Math.max(0, y - rr); yy <= Math.min(bh - 1, y + rr) && maks; yy++)
+        for (let xx = Math.max(0, x - rr); xx <= Math.min(bw - 1, x + rr); xx++)
+          if (d[yy * bw + xx] > v) { maks = false; break; }
+      if (maks) puncak[i] = 1;
+    }
+    let pm = puncak;
+    for (let k = 0; k < Math.max(1, Math.round(rr / 3)); k++) {   // satukan piksel puncak yang berdekatan
+      const o = new Uint8Array(N);
+      for (let y = 0; y < bh; y++) for (let x = 0; x < bw; x++) {
+        const i = y * bw + x;
+        if (pm[i] || (x > 0 && pm[i - 1]) || (x < bw - 1 && pm[i + 1]) || (y > 0 && pm[i - bw]) || (y < bh - 1 && pm[i + bw])) o[i] = asli[i];
+      }
+      pm = o;
+    }
+    const { label: lb, komp: inti } = komponen(pm, bw, bh);
+    if (inti.length < 2) return null;
+    const terbaik = { lb, inti };
+    // tumbuhkan inti di dalam gumpalan asli (BFS bersamaan)
+    const milik = new Int32Array(bw * bh), antri = new Int32Array(bw * bh);
+    let kepala = 0, ekor = 0;
+    const idInti = new Map(terbaik.inti.map((k, i) => [k.id, i + 1]));
+    for (let i = 0; i < bw * bh; i++) {
+      const v = idInti.get(terbaik.lb[i]);
+      if (v) { milik[i] = v; antri[ekor++] = i; }
+    }
+    while (kepala < ekor) {
+      const p = antri[kepala++], px = p % bw, py = (p - px) / bw;
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const xx = px + dx, yy = py + dy;
+        if (xx < 0 || yy < 0 || xx >= bw || yy >= bh) continue;
+        const q = yy * bw + xx;
+        if (asli[q] && !milik[q]) { milik[q] = milik[p]; antri[ekor++] = q; }
+      }
+    }
+    const bagian = terbaik.inti.map(() => ({ area: 0, x0: 1e9, y0: 1e9, x1: -1, y1: -1 }));
+    for (let i = 0; i < bw * bh; i++) {
+      const v = milik[i]; if (!v) continue;
+      const b = bagian[v - 1], x = i % bw, y = (i - x) / bw;
+      b.area++;
+      if (x < b.x0) b.x0 = x; if (x > b.x1) b.x1 = x;
+      if (y < b.y0) b.y0 = y; if (y > b.y1) b.y1 = y;
+    }
+    return bagian.map(b => ({ area: b.area, x0: b.x0 + c.x0, y0: b.y0 + c.y0, x1: b.x1 + 1 + c.x0, y1: b.y1 + 1 + c.y0 }));
+  }
+
+  // ---------- Pemotong biji ----------
   // rgba: Uint8ClampedArray (w*h*4) dari gambar yang sudah diperkecil (sisi terpanjang <= 1000 px)
   // return: daftar kotak {x0,y0,x1,y1,menempel} dalam koordinat gambar kecil
   function cariBiji(rgba, w, h, opsi) {
@@ -124,50 +267,51 @@
       sat[i] = mx === 0 ? 0 : Math.round(255 * (mx - mn) / mx);
     }
     const blur = boxBlur5(gray, w, h);
-    const t = otsu(blur);
+
+    // 1) batasi ke area kertas; ambang biji dihitung dari piksel di dalam kertas saja
+    let region = areaKertas(blur, sat, w, h);
+    if (!region) { region = new Uint8Array(n); region.fill(1); }
+    let jml = 0;
+    for (let i = 0; i < n; i++) if (region[i]) jml++;
+    const sub = new Uint8Array(jml);
+    for (let i = 0, k = 0; i < n; i++) if (region[i]) sub[k++] = blur[i];
+    const t = otsu(sub);
+    const terangKertas = [];
+    for (let i = 0; i < n; i += 7) if (region[i] && blur[i] > t) terangKertas.push(blur[i]);
+    const kertasMed = terangKertas.length ? median(terangKertas) : 230;
+
     let mask = new Uint8Array(n);
-    for (let i = 0; i < n; i++) mask[i] = (blur[i] <= t || sat[i] > 40) ? 1 : 0;
-    for (let k = 0; k < 2; k++) mask = morph(mask, w, h, false);  // open
+    for (let i = 0; i < n; i++)
+      mask[i] = region[i] && (blur[i] <= t || (sat[i] > 40 && blur[i] < kertasMed - 20)) ? 1 : 0;
+    for (let k = 0; k < 2; k++) mask = morph(mask, w, h, false);  // open (buang bintik)
     for (let k = 0; k < 2; k++) mask = morph(mask, w, h, true);
-    for (let k = 0; k < 2; k++) mask = morph(mask, w, h, true);   // close
-    for (let k = 0; k < 2; k++) mask = morph(mask, w, h, false);
+    mask = morph(mask, w, h, true); mask = morph(mask, w, h, false); // close ringan (tidak menyatukan biji)
 
-    // komponen terhubung (8 arah)
-    const label = new Int32Array(n);
-    const komp = [];
-    const stack = new Int32Array(n);
-    let id = 0;
-    for (let s = 0; s < n; s++) {
-      if (!mask[s] || label[s]) continue;
-      id++;
-      let top = 0, area = 0, x0 = w, y0 = h, x1 = 0, y1 = 0;
-      stack[top++] = s; label[s] = id;
-      while (top) {
-        const p = stack[--top];
-        const px = p % w, py = (p - px) / w;
-        area++;
-        if (px < x0) x0 = px; if (px > x1) x1 = px;
-        if (py < y0) y0 = py; if (py > y1) y1 = py;
-        for (let dy = -1; dy <= 1; dy++) {
-          const yy = py + dy; if (yy < 0 || yy >= h) continue;
-          for (let dx = -1; dx <= 1; dx++) {
-            const xx = px + dx; if (xx < 0 || xx >= w) continue;
-            const q = yy * w + xx;
-            if (mask[q] && !label[q]) { label[q] = id; stack[top++] = q; }
-          }
-        }
-      }
-      komp.push({ area, x0, y0, x1: x1 + 1, y1: y1 + 1 });
-    }
-
-    const kandidat = komp.filter(c => c.area > 0.0005 * n && c.area < 0.6 * n);
+    // 2) komponen; buang yang menyentuh tepi foto atau terlalu kecil/besar
+    const { label, komp } = komponen(mask, w, h);
+    const kandidat = komp.filter(c => c.area > 0.0003 * n && c.area < 0.3 * n &&
+      c.x0 > 0 && c.y0 > 0 && c.x1 < w && c.y1 < h);
     if (!kandidat.length) return [];
-    const luas = kandidat.map(c => c.area).sort((a, b) => a - b);
-    const m = luas.length;
-    const median = m % 2 ? luas[(m - 1) / 2] : (luas[m / 2 - 1] + luas[m / 2]) / 2;
-    return kandidat
-      .filter(c => c.area >= minRel * median)
-      .map(c => ({ x0: c.x0, y0: c.y0, x1: c.x1, y1: c.y1, menempel: c.area > 1.8 * median && kandidat.length > 3 }));
+    const medianLuas = median(kandidat.map(c => c.area));
+
+    // 3) pecah gumpalan yang jauh lebih besar dari biji biasa
+    const hasil = [];
+    for (const c of kandidat) {
+      if (c.area < minRel * medianLuas) continue;
+      if (c.area > 1.5 * medianLuas && kandidat.length > 3) {
+        const bagian = pecahGumpalan(c, label, w, medianLuas);
+        if (bagian) {
+          for (const b of bagian) if (b.area >= minRel * medianLuas)
+            hasil.push({ x0: b.x0, y0: b.y0, x1: b.x1, y1: b.y1, menempel: b.area > 2.5 * medianLuas });
+          continue;
+        }
+        // satu puncak saja = kemungkinan satu biji besar; tandai menempel hanya jika sangat besar
+        hasil.push({ x0: c.x0, y0: c.y0, x1: c.x1, y1: c.y1, menempel: c.area > 2.5 * medianLuas });
+        continue;
+      }
+      hasil.push({ x0: c.x0, y0: c.y0, x1: c.x1, y1: c.y1, menempel: false });
+    }
+    return hasil;
   }
 
   // ---------- Putihkan latar potongan (kembaran putihkan_latar() di notebook) ----------
