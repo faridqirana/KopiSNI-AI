@@ -1,5 +1,5 @@
 // Service worker: aplikasi bisa dibuka tanpa internet setelah dibuka sekali.
-const CACHE = 'kopisni-v6';
+const CACHE = 'kopisni-v7';
 const INTI = ['./', 'index.html', 'app.js', 'seg.js', 'manifest.webmanifest',
               'icons/icon-192.png', 'icons/icon-512.png', 'model/labels.json'];
 

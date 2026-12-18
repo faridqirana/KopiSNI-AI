@@ -412,7 +412,7 @@
     return { baris, nilai300, mutu: tentukanMutu(nilai300, jenis), jumlahBiji };
   }
 
-  const VERSI = 'seg v4';
+  const VERSI = 'seg v4 · WB'
   const api = { VERSI, INFO_KELAS, BATAS_MUTU, tentukanMutu, otsu, cariBiji, putihkanLatar, rekap };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.KopiSeg = api;

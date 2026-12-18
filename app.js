@@ -75,7 +75,7 @@
     });
   }
 
-  function potongan(img, b, skala) {
+  function potongan(img, b, skala, gain) {
     const W = img.naturalWidth, H = img.naturalHeight;
     let x0 = b.x0 / skala, y0 = b.y0 / skala, x1 = b.x1 / skala, y1 = b.y1 / skala;
     const p = PAD * Math.max(x1 - x0, y1 - y0);
@@ -90,6 +90,13 @@
     tc.imageSmoothingEnabled = true; tc.imageSmoothingQuality = 'high';
     tc.drawImage(img, x0, y0, bw, bh, 0, 0, tw, th);
     const potong = tc.getImageData(0, 0, tw, th);
+    // koreksi warna: kertas dijadikan putih netral supaya warna biji tidak terpengaruh warna cahaya
+    if (gain) {
+      const d = potong.data;
+      for (let j = 0; j < d.length; j += 4) {
+        d[j] = Math.min(255, d[j] * gain[0]); d[j + 1] = Math.min(255, d[j + 1] * gain[1]); d[j + 2] = Math.min(255, d[j + 2] * gain[2]);
+      }
+    }
     // putihkan semua yang bukan biji ini (biji tetangga ikut terpotong kalau tidak dihapus)
     if (b.mask) {
       const mw = b.x1 - b.x0, mh = b.y1 - b.y0, r = 1, d = potong.data;
@@ -113,6 +120,24 @@
     ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, IMGSZ, IMGSZ);
     ctx.drawImage(t, Math.floor((IMGSZ - tw) / 2), Math.floor((IMGSZ - th) / 2));
     return { data: ctx.getImageData(0, 0, IMGSZ, IMGSZ).data, kotak: [x0, y0, x1, y1] };
+  }
+
+  // warna rata-rata kertas putih (piksel terang & hampir tanpa warna) -> pengali tiap kanal
+  const koreksiWarnaAktif = () => { const el = $('koreksi-warna'); return !el || el.checked; };
+  function hitungGain(rgba) {
+    const terang = [];
+    for (let j = 0; j < rgba.length; j += 4 * 3) terang.push(rgba[j] + rgba[j + 1] + rgba[j + 2]);
+    terang.sort((x, y) => x - y);
+    const batas = terang[Math.floor(terang.length * 0.6)];
+    const R = [], G = [], B = [];
+    for (let j = 0; j < rgba.length; j += 4 * 3) {
+      const r = rgba[j], g = rgba[j + 1], bl = rgba[j + 2], mx = Math.max(r, g, bl), mn = Math.min(r, g, bl);
+      if (r + g + bl >= batas && mx > 90 && (mx - mn) < 0.3 * mx) { R.push(r); G.push(g); B.push(bl); }
+    }
+    if (R.length < 200) return null;
+    const med = (v) => { v.sort((x, y) => x - y); return v[Math.floor(v.length / 2)]; };
+    const target = 242, batasi = (x) => Math.max(0.6, Math.min(1.9, x));
+    return [batasi(target / med(R)), batasi(target / med(G)), batasi(target / med(B))];
   }
 
   async function klasifikasi(rgba) {
@@ -140,11 +165,13 @@
     c.width = Math.round(W * skala); c.height = Math.round(H * skala);
     const ctx = c.getContext('2d', { willReadFrequently: true });
     ctx.drawImage(img, 0, 0, c.width, c.height);
-    const kotak = S.cariBiji(ctx.getImageData(0, 0, c.width, c.height).data, c.width, c.height);
+    const dataKecil = ctx.getImageData(0, 0, c.width, c.height).data;
+    const kotak = S.cariBiji(dataKecil, c.width, c.height);
+    const gain = koreksiWarnaAktif() ? hitungGain(dataKecil) : null;
 
     const hasil = [];
     for (const b of kotak) {
-      const pot = potongan(img, b, skala);
+      const pot = potongan(img, b, skala, gain);
       const k = await klasifikasi(pot.data);
       // biji cacat dengan keyakinan rendah tidak langsung dihitung: ditandai "ragu" untuk dicek manual
       const kelas = (k.kelas !== 'normal' && k.yakin < ambang()) ? 'ragu' : k.kelas;
@@ -524,6 +551,8 @@
     });
     $('unduh-csv').addEventListener('click', unduhCSV);
     $('salin').addEventListener('click', salinRingkasan);
+    $('koreksi-warna').checked = simpan.get('kopisni_wb', true);
+    $('koreksi-warna').addEventListener('change', () => simpan.set('kopisni_wb', $('koreksi-warna').checked));
     $('ambang').value = simpan.get('kopisni_ambang', 0.6);
     const tulisAmbang = () => { $('ambang-teks').textContent = `${Math.round($('ambang').value * 100)}%`; simpan.set('kopisni_ambang', Number($('ambang').value)); };
     $('ambang').addEventListener('input', tulisAmbang); tulisAmbang();
