@@ -6,11 +6,12 @@
   const MAKS_SISI = 1000;           // sisi terpanjang untuk pemotongan biji
   const PAD = 0.15;                 // ruang di sekitar biji (sama dengan notebook)
   const DAFTAR_MUTU = ['Mutu 1', 'Mutu 2', 'Mutu 3', 'Mutu 4', 'Mutu 4a', 'Mutu 4b', 'Mutu 5', 'Mutu 6'];
-  const WARNA = { normal: '#2e9d4f', lainnya: '#8a8a8a', berjamur: '#b03ab0' };
+  const WARNA = { normal: '#2e9d4f', lainnya: '#8a8a8a', berjamur: '#b03ab0', ragu: '#8a8a8a' };
   const WARNA_CACAT = '#d93025';
 
   const $ = (id) => document.getElementById(id);
-  let session = null, labels = null, files = [];
+  let session = null, labels = null, files = [], hasilTerakhir = null;
+  const ambang = () => Number(($('ambang') || {}).value || 0.6);
 
   // ---------- simpan harga di browser (opsional) ----------
   const simpan = {
@@ -89,6 +90,21 @@
     tc.imageSmoothingEnabled = true; tc.imageSmoothingQuality = 'high';
     tc.drawImage(img, x0, y0, bw, bh, 0, 0, tw, th);
     const potong = tc.getImageData(0, 0, tw, th);
+    // putihkan semua yang bukan biji ini (biji tetangga ikut terpotong kalau tidak dihapus)
+    if (b.mask) {
+      const mw = b.x1 - b.x0, mh = b.y1 - b.y0, r = 1, d = potong.data;
+      const ada = (mx, my) => {
+        for (let yy = Math.max(0, my - r); yy <= Math.min(mh - 1, my + r); yy++)
+          for (let xx = Math.max(0, mx - r); xx <= Math.min(mw - 1, mx + r); xx++) if (b.mask[yy * mw + xx]) return true;
+        return false;
+      };
+      for (let py = 0; py < th; py++) for (let px = 0; px < tw; px++) {
+        const sx = Math.floor((x0 + (px + 0.5) / k) * skala) - b.x0, sy = Math.floor((y0 + (py + 0.5) / k) * skala) - b.y0;
+        if (sx < -r || sy < -r || sx >= mw + r || sy >= mh + r || !ada(Math.min(mw - 1, Math.max(0, sx)), Math.min(mh - 1, Math.max(0, sy)))) {
+          const j = (py * tw + px) * 4; d[j] = d[j + 1] = d[j + 2] = 255;
+        }
+      }
+    }
     S.putihkanLatar(potong.data, tw, th);       // samakan dengan data latih: latar putih
     tc.putImageData(potong, 0, 0);
     const c = document.createElement('canvas');
@@ -130,7 +146,9 @@
     for (const b of kotak) {
       const pot = potongan(img, b, skala);
       const k = await klasifikasi(pot.data);
-      hasil.push({ ...k, kotak: pot.kotak, menempel: b.menempel });
+      // biji cacat dengan keyakinan rendah tidak langsung dihitung: ditandai "ragu" untuk dicek manual
+      const kelas = (k.kelas !== 'normal' && k.yakin < ambang()) ? 'ragu' : k.kelas;
+      hasil.push({ kelas, tebakan: k.kelas, yakin: k.yakin, kotak: pot.kotak, menempel: b.menempel });
       onBiji();
     }
 
@@ -147,7 +165,7 @@
       const [x0, y0, x1, y1] = h.kotak.map((z) => z * vs);
       const w = WARNA[h.kelas] || WARNA_CACAT;
       v.strokeStyle = w; v.strokeRect(x0, y0, x1 - x0, y1 - y0);
-      const teks = h.kelas.replace(/_/g, ' ');
+      const teks = h.kelas === 'ragu' ? `${h.tebakan.replace(/_/g, ' ')}?` : h.kelas.replace(/_/g, ' ');
       const tw = v.measureText(teks).width + 8, th = huruf + 6;
       const ty = y0 - th < 0 ? y0 : y0 - th;
       v.fillStyle = w; v.fillRect(x0, ty, tw, th);
@@ -166,7 +184,7 @@
     const bar = $('progres-bar'), teks = $('progres-teks');
     const mulai = performance.now();
     const hitung = {}, galeri = [];
-    let ragu = 0, menempel = 0, biji = 0;
+    let ragu = 0, menempel = 0, biji = 0, tambahRagu = 0;
     try {
       for (let i = 0; i < files.length; i++) {
         teks.textContent = `Foto ${i + 1} dari ${files.length} · ${biji} biji dinilai`;
@@ -176,13 +194,13 @@
         });
         r.hasil.forEach((h) => {
           hitung[h.kelas] = (hitung[h.kelas] || 0) + 1;
-          if (h.yakin < 0.5) ragu++;
+          if (h.kelas === 'ragu') { ragu++; tambahRagu += (S.INFO_KELAS[h.tebakan] || [0, 0])[1]; }
           if (h.menempel) menempel++;
         });
         galeri.push(r);
         bar.style.width = `${((i + 1) / files.length) * 100}%`;
       }
-      tampilkan(hitung, galeri, { ragu, menempel, detik: (performance.now() - mulai) / 1000 });
+      tampilkan(hitung, galeri, { ragu, tambahRagu, menempel, detik: (performance.now() - mulai) / 1000 });
     } catch (e) {
       console.error(e);
       alertKotak('Terjadi kesalahan saat memproses foto. Coba foto lain atau muat ulang halaman.');
@@ -257,6 +275,7 @@
     const berat = Number($('berat').value) || 300;
     const jenis = document.querySelector('input[name="jenis"]:checked').value;
     const r = S.rekap(hitung, berat, jenis);
+    hasilTerakhir = { r, galeri, info, berat, jenis, waktu: new Date() };
 
     $('mutu').textContent = r.mutu;
     hitungNaik($('nilai'), r.nilai300, { desimal: r.nilai300 % 1 ? 1 : 0 });
@@ -270,7 +289,17 @@
     if (!r.jumlahBiji) catatan.push('Tidak ada biji terdeteksi. Pastikan latar putih polos dan cahaya cukup.');
     if (hitung.berjamur) catatan.push(`⚠️ ${hitung.berjamur} biji berjamur terdeteksi: periksa bau kapang (syarat mutu umum SNI).`);
     if (info.menempel) catatan.push(`⚠️ ${info.menempel} potongan kemungkinan berisi biji menempel: sebar biji lebih renggang lalu foto ulang.`);
-    if (r.jumlahBiji && info.ragu / r.jumlahBiji > 0.2) catatan.push(`ℹ️ ${info.ragu} biji dinilai dengan keyakinan rendah: cek cahaya dan fokus foto.`);
+    if (info.ragu) {
+      const atas = Math.round(((r.nilai300 * berat / 300) + info.tambahRagu) * 300 / berat * 100) / 100;
+      const mutuAtas = S.tentukanMutu(atas, jenis);
+      catatan.push(`🔍 ${info.ragu} biji ditandai abu-abu karena AI ragu (keyakinan < ${Math.round(ambang() * 100)}%) dan belum dihitung. ` +
+        (mutuAtas !== r.mutu ? `Jika semuanya ternyata cacat, nilai bisa naik sampai ${atas.toLocaleString('id-ID')} (${mutuAtas}); cek biji abu-abu secara manual.`
+                             : `Jika semuanya ternyata cacat, nilai menjadi ${atas.toLocaleString('id-ID')} dan mutu tetap ${r.mutu}.`));
+    }
+    // cek kewajaran jumlah biji terhadap berat (Robusta/Arabika ± 0,14–0,22 g per biji)
+    const minBiji = Math.round(berat / 0.22), maksBiji = Math.round(berat / 0.14);
+    if (r.jumlahBiji && r.jumlahBiji < 0.7 * minBiji)
+      catatan.push(`📏 Terdeteksi ${r.jumlahBiji} biji, padahal ${berat} g biasanya berisi sekitar ${minBiji.toLocaleString('id-ID')}–${maksBiji.toLocaleString('id-ID')} biji. Pastikan semua biji sampel sudah difoto dan berat yang diisi sesuai timbangan.`);
     const ul = $('catatan'); ul.innerHTML = '';
     catatan.forEach((c) => { const li = document.createElement('li'); li.textContent = c; ul.appendChild(li); });
 
@@ -341,6 +370,36 @@
     $('pesan').hidden = true;
     $('hasil').hidden = false;
     $('hasil').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  // ---------- ekspor hasil (untuk tabel perbandingan uji lapangan) ----------
+  function unduhCSV() {
+    if (!hasilTerakhir) return;
+    const { r, galeri, berat, jenis, waktu } = hasilTerakhir;
+    const nama = ($('nama-sampel').value || 'sampel').trim();
+    const baris = [['sampel', nama], ['waktu', waktu.toLocaleString('id-ID')], ['jenis', jenis], ['berat_g', berat],
+      ['jumlah_biji', r.jumlahBiji], ['nilai_cacat_300g', r.nilai300], ['mutu', r.mutu], [],
+      ['jenis_cacat', 'jumlah_biji', 'bobot', 'nilai']];
+    r.baris.forEach((b) => baris.push([b.nama, b.jumlah, b.bobot, b.nilai]));
+    baris.push([], ['foto', 'x0', 'y0', 'x1', 'y1', 'kelas', 'tebakan_ai', 'keyakinan']);
+    galeri.forEach((f) => f.hasil.forEach((h) => baris.push([f.nama, ...h.kotak, h.kelas, h.tebakan, h.yakin.toFixed(3)])));
+    const csv = baris.map((x) => x.map((v) => `"${String(v ?? '').replace(/"/g, '""')}"`).join(',')).join('\n');
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob(['\ufeff' + csv], { type: 'text/csv' }));
+    a.download = `KopiSNI_${nama.replace(/[^A-Za-z0-9_-]+/g, '_')}.csv`;
+    a.click();
+  }
+  async function salinRingkasan() {
+    if (!hasilTerakhir) return;
+    const { r, galeri, berat, jenis, info } = hasilTerakhir;
+    const nama = ($('nama-sampel').value || 'Sampel').trim();
+    const teks = [`KopiSNI.AI · ${nama}`, `${jenis} · ${berat} g · ${galeri.length} foto · ${r.jumlahBiji} biji`,
+      `Nilai cacat (per 300 g): ${r.nilai300.toLocaleString('id-ID')} → ${r.mutu}`,
+      ...r.baris.filter((b) => b.kelas !== 'normal').map((b) => `- ${b.nama}: ${b.jumlah} biji × ${b.bobot} = ${b.nilai}`),
+      `Waktu analisis: ${info.detik.toFixed(0)} detik`].join('\n');
+    try { await navigator.clipboard.writeText(teks); $('salin').textContent = '✓ Tersalin'; }
+    catch (e) { window.prompt('Salin teks ini:', teks); }
+    setTimeout(() => { $('salin').textContent = '📋 Salin ringkasan'; }, 1800);
   }
 
   // ---------- tab ----------
@@ -463,6 +522,11 @@
       files = []; perbaruiDaftar(); $('hasil').hidden = true;
       window.scrollTo({ top: 0, behavior: 'smooth' });
     });
+    $('unduh-csv').addEventListener('click', unduhCSV);
+    $('salin').addEventListener('click', salinRingkasan);
+    $('ambang').value = simpan.get('kopisni_ambang', 0.6);
+    const tulisAmbang = () => { $('ambang-teks').textContent = `${Math.round($('ambang').value * 100)}%`; simpan.set('kopisni_ambang', Number($('ambang').value)); };
+    $('ambang').addEventListener('input', tulisAmbang); tulisAmbang();
     // panduan
     ilustrasi($('ilus-baik'), true); ilustrasi($('ilus-buruk'), false);
     const tersimpan = simpan.get('kopisni_cek', []);

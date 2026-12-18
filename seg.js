@@ -28,6 +28,7 @@
     benda_asing_kecil:    ['Ranting/tanah/batu ukuran kecil', 1.0],
     berjamur:             ['Berjamur (peringatan, tidak dihitung)', 0.0],
     lainnya:              ['Lainnya (tidak dihitung)', 0.0],
+    ragu:                 ['Perlu dicek manual (AI ragu)', 0.0],
   };
 
   const BATAS_MUTU = {
@@ -250,7 +251,12 @@
       if (x < b.x0) b.x0 = x; if (x > b.x1) b.x1 = x;
       if (y < b.y0) b.y0 = y; if (y > b.y1) b.y1 = y;
     }
-    return bagian.map(b => ({ area: b.area, x0: b.x0 + c.x0, y0: b.y0 + c.y0, x1: b.x1 + 1 + c.x0, y1: b.y1 + 1 + c.y0 }));
+    return bagian.map((b, j) => {
+      const mw = b.x1 - b.x0 + 1, mh = b.y1 - b.y0 + 1, mask = new Uint8Array(mw * mh);
+      for (let y = 0; y < mh; y++) for (let x = 0; x < mw; x++)
+        if (milik[(y + b.y0) * bw + x + b.x0] === j + 1) mask[y * mw + x] = 1;
+      return { area: b.area, x0: b.x0 + c.x0, y0: b.y0 + c.y0, x1: b.x1 + 1 + c.x0, y1: b.y1 + 1 + c.y0, mask };
+    });
   }
 
   // ---------- Pemotong biji ----------
@@ -293,22 +299,48 @@
       c.x0 > 0 && c.y0 > 0 && c.x1 < w && c.y1 < h);
     if (!kandidat.length) return [];
     const medianLuas = median(kandidat.map(c => c.area));
+    // topeng (mask) satu komponen, dipakai untuk memutihkan biji tetangga saat memotong
+    const topeng = (c) => {
+      const mw = c.x1 - c.x0, mh = c.y1 - c.y0, m = new Uint8Array(mw * mh);
+      for (let y = 0; y < mh; y++) for (let x = 0; x < mw; x++) if (label[(y + c.y0) * w + x + c.x0] === c.id) m[y * mw + x] = 1;
+      return m;
+    };
+    // objek di tepi kertas yang sebagian besar sekelilingnya bukan kertas = kemungkinan latar
+    const luarKertas = (c) => {
+      const mx = Math.round(0.3 * (c.x1 - c.x0)), my = Math.round(0.3 * (c.y1 - c.y0));
+      const X0 = Math.max(0, c.x0 - mx), Y0 = Math.max(0, c.y0 - my), X1 = Math.min(w, c.x1 + mx), Y1 = Math.min(h, c.y1 + my);
+      let tot = 0, luar = 0;
+      for (let y = Y0; y < Y1; y++) for (let x = X0; x < X1; x++) {
+        if (x >= c.x0 && x < c.x1 && y >= c.y0 && y < c.y1) continue;
+        tot++; if (!region[y * w + x]) luar++;
+      }
+      return tot ? luar / tot : 0;
+    };
+    // warna: biji kopi selalu sedikit berwarna (coklat/kehijauan); latar abu-abu hampir tanpa warna
+    const rataSat = (c) => {
+      let s = 0, k = 0;
+      for (let y = c.y0; y < c.y1; y++) for (let x = c.x0; x < c.x1; x++) { const i = y * w + x; if (label[i] === c.id) { s += sat[i]; k++; } }
+      return k ? s / k : 0;
+    };
+
     // 3) pecah gumpalan yang jauh lebih besar dari biji biasa
     const hasil = [];
     for (const c of kandidat) {
       if (c.area < minRel * medianLuas) continue;
+      if (luarKertas(c) > 0.35) continue;
+      if (rataSat(c) < 15) continue;
       if (c.area > 1.5 * medianLuas && kandidat.length > 3) {
         const bagian = pecahGumpalan(c, label, w, medianLuas);
         if (bagian) {
           for (const b of bagian) if (b.area >= minRel * medianLuas)
-            hasil.push({ x0: b.x0, y0: b.y0, x1: b.x1, y1: b.y1, menempel: b.area > 2.5 * medianLuas });
+            hasil.push({ x0: b.x0, y0: b.y0, x1: b.x1, y1: b.y1, menempel: b.area > 2.5 * medianLuas, mask: b.mask });
           continue;
         }
         // satu puncak saja = kemungkinan satu biji besar; tandai menempel hanya jika sangat besar
-        hasil.push({ x0: c.x0, y0: c.y0, x1: c.x1, y1: c.y1, menempel: c.area > 2.5 * medianLuas });
+        hasil.push({ x0: c.x0, y0: c.y0, x1: c.x1, y1: c.y1, menempel: c.area > 2.5 * medianLuas, mask: topeng(c) });
         continue;
       }
-      hasil.push({ x0: c.x0, y0: c.y0, x1: c.x1, y1: c.y1, menempel: false });
+      hasil.push({ x0: c.x0, y0: c.y0, x1: c.x1, y1: c.y1, menempel: false, mask: topeng(c) });
     }
     return hasil;
   }
@@ -380,7 +412,7 @@
     return { baris, nilai300, mutu: tentukanMutu(nilai300, jenis), jumlahBiji };
   }
 
-  const VERSI = 'seg v2';
+  const VERSI = 'seg v4';
   const api = { VERSI, INFO_KELAS, BATAS_MUTU, tentukanMutu, otsu, cariBiji, putihkanLatar, rekap };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.KopiSeg = api;

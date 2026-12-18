@@ -309,6 +309,15 @@
           </div>
         </div>
       </div>
+      <div class="field" style="margin-top:16px">
+        <label class="judul" for="nama-sampel">Nama sampel (opsional)</label>
+        <input id="nama-sampel" type="text" placeholder="misalnya S1 – grade bagus" style="width:100%;font:inherit;padding:11px 13px;border:1px solid var(--garis);border-radius:12px;background:#fff">
+      </div>
+      <details>
+        <summary>Pengaturan lanjutan: ambang keyakinan AI</summary>
+        <p class="sub" style="margin:10px 0 6px">Biji yang ditebak cacat dengan keyakinan di bawah ambang ini ditandai abu-abu ("AI ragu") dan tidak langsung dihitung, supaya dicek manual.</p>
+        <div style="display:flex;align-items:center;gap:12px"><input id="ambang" type="range" min="0.3" max="0.9" step="0.05" value="0.6" style="flex:1"><b id="ambang-teks" style="min-width:44px;text-align:right">60%</b></div>
+      </details>
       <details>
         <summary>Harga referensi per mutu (opsional)</summary>
         <table style="margin-top:8px"><thead><tr><th>Mutu</th><th class="ang">Harga per kg (Rp)</th></tr></thead><tbody id="tabel-harga"></tbody></table>
@@ -370,11 +379,15 @@
           <span><span class="titik" style="background:#2e9d4f"></span>Normal</span>
           <span><span class="titik" style="background:#d93025"></span>Cacat (dihitung)</span>
           <span><span class="titik" style="background:#b03ab0"></span>Berjamur</span>
-          <span><span class="titik" style="background:#8a8a8a"></span>Lainnya</span>
+          <span><span class="titik" style="background:#8a8a8a"></span>AI ragu (cek manual)</span>
         </div>
         <div id="galeri"></div>
       </section>
-      <button class="btn" type="button" id="analisis-lagi" style="width:100%;justify-content:center">↺ Analisis sampel lain</button>
+      <div class="tombol-baris" style="justify-content:stretch">
+        <button class="btn isi" type="button" id="unduh-csv" style="flex:1;justify-content:center">⬇️ Unduh hasil (CSV)</button>
+        <button class="btn" type="button" id="salin" style="flex:1;justify-content:center">📋 Salin ringkasan</button>
+      </div>
+      <button class="btn" type="button" id="analisis-lagi" style="width:100%;justify-content:center;margin-top:8px">↺ Analisis sampel lain</button>
     </div>
   </section>
 
