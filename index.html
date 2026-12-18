@@ -318,8 +318,8 @@
         <label style="display:flex;gap:10px;align-items:flex-start;margin-top:12px;cursor:pointer"><input id="koreksi-warna" type="checkbox" checked style="width:20px;height:20px;margin-top:2px;accent-color:var(--kopi)">
           <span><b>Koreksi warna otomatis</b><br><small style="color:var(--redup)">Kertas putih dipakai sebagai patokan supaya warna biji tidak terpengaruh cahaya kekuningan atau kebiruan.</small></span></label>
         <h3 style="margin:14px 0 0;font-size:.92rem">Ambang keyakinan AI</h3>
-        <p class="sub" style="margin:10px 0 6px">Biji yang ditebak cacat dengan keyakinan di bawah ambang ini ditandai abu-abu ("AI ragu") dan tidak langsung dihitung, supaya dicek manual.</p>
-        <div style="display:flex;align-items:center;gap:12px"><input id="ambang" type="range" min="0.3" max="0.9" step="0.05" value="0.6" style="flex:1"><b id="ambang-teks" style="min-width:44px;text-align:right">60%</b></div>
+        <p class="sub" style="margin:10px 0 6px">Bawaannya mati: semua biji langsung dihitung. Kalau dinyalakan, biji yang ditebak cacat dengan keyakinan di bawah ambang ditandai abu-abu ("AI ragu") dan tidak dihitung, supaya dicek manual.</p>
+        <div style="display:flex;align-items:center;gap:12px"><input id="ambang" type="range" min="0" max="0.9" step="0.05" value="0" style="flex:1"><b id="ambang-teks" style="min-width:44px;text-align:right">Mati</b></div>
       </details>
       <details>
         <summary>Harga referensi per mutu (opsional)</summary>

@@ -11,7 +11,7 @@
 
   const $ = (id) => document.getElementById(id);
   let session = null, labels = null, files = [], hasilTerakhir = null;
-  const ambang = () => Number(($('ambang') || {}).value || 0.6);
+  const ambang = () => Number(($('ambang') || {}).value || 0);
 
   // ---------- simpan harga di browser (opsional) ----------
   const simpan = {
@@ -553,8 +553,8 @@
     $('salin').addEventListener('click', salinRingkasan);
     $('koreksi-warna').checked = simpan.get('kopisni_wb', true);
     $('koreksi-warna').addEventListener('change', () => simpan.set('kopisni_wb', $('koreksi-warna').checked));
-    $('ambang').value = simpan.get('kopisni_ambang', 0.6);
-    const tulisAmbang = () => { $('ambang-teks').textContent = `${Math.round($('ambang').value * 100)}%`; simpan.set('kopisni_ambang', Number($('ambang').value)); };
+    $('ambang').value = simpan.get('kopisni_ambang2', 0);
+    const tulisAmbang = () => { const v = Number($('ambang').value); $('ambang-teks').textContent = v ? `${Math.round(v * 100)}%` : 'Mati'; simpan.set('kopisni_ambang2', v); };
     $('ambang').addEventListener('input', tulisAmbang); tulisAmbang();
     // panduan
     ilustrasi($('ilus-baik'), true); ilustrasi($('ilus-buruk'), false);
