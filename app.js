@@ -12,6 +12,7 @@
   const $ = (id) => document.getElementById(id);
   let session = null, labels = null, files = [], hasilTerakhir = null;
   const ambang = () => Number(($('ambang') || {}).value || 0);
+  const pakaiCoklat = () => !!($('pakai-coklat') || {}).checked;
 
   // ---------- simpan harga di browser (opsional) ----------
   const simpan = {
@@ -152,6 +153,12 @@
     if (Math.abs(jml - 1) > 0.01) {      // jaga-jaga kalau keluaran belum softmax
       const mx = Math.max(...p); const e = p.map((v) => Math.exp(v - mx)); const s = e.reduce((a, b) => a + b, 0);
       p = e.map((v) => v / s);
+    }
+    // Opsi: biji coklat tidak dideteksi. Peluang kelas coklat dinolkan, lalu dipilih kelas terkuat berikutnya
+    // (biji hitam yang tertebak coklat tetap bisa jatuh ke hitam, bukan otomatis normal).
+    if (!pakaiCoklat()) {
+      const ic = labels.indexOf('biji_coklat');
+      if (ic >= 0) { p[ic] = 0; const s = p.reduce((a, b) => a + b, 0) || 1; p = p.map((v) => v / s); }
     }
     let top = 0; for (let i = 1; i < p.length; i++) if (p[i] > p[top]) top = i;
     return { kelas: labels[top], yakin: p[top] };
@@ -553,6 +560,10 @@
     $('salin').addEventListener('click', salinRingkasan);
     $('koreksi-warna').checked = simpan.get('kopisni_wb', true);
     $('koreksi-warna').addEventListener('change', () => simpan.set('kopisni_wb', $('koreksi-warna').checked));
+    if ($('pakai-coklat')) {
+      $('pakai-coklat').checked = simpan.get('kopisni_coklat', 0) === 1;
+      $('pakai-coklat').addEventListener('change', () => simpan.set('kopisni_coklat', $('pakai-coklat').checked ? 1 : 0));
+    }
     $('ambang').value = simpan.get('kopisni_ambang2', 0);
     const tulisAmbang = () => { const v = Number($('ambang').value); $('ambang-teks').textContent = v ? `${Math.round(v * 100)}%` : 'Mati'; simpan.set('kopisni_ambang2', v); };
     $('ambang').addEventListener('input', tulisAmbang); tulisAmbang();
